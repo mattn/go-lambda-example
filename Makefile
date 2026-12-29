@@ -1,18 +1,20 @@
-all: build/bin/app
+BIN := build/bin/bootstrap
 
-build/bin/app: main.go
-	GOOS=linux GOARCH=amd64 go build -v -ldflags '-d -s -w' -a -tags netgo -installsuffix netgo -o build/bin/app .
+all: $(BIN)
 
-.PHONY: init plan apply destroy
+$(BIN): main.go go.mod go.sum
+	GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -tags lambda.norpc -ldflags '-s -w' -o $@ .
 
-init: build main.tf
+.PHONY: all init plan apply destroy
+
+init:
 	terraform init
 
-plan: build main.tf
+plan: $(BIN)
 	terraform plan
 
-apply: build main.tf
-	terraform apply --auto-approve
+apply: $(BIN)
+	terraform apply
 
-destroy: build main.tf
-	terraform destroy --auto-approve
+destroy: $(BIN)
+	terraform destroy
